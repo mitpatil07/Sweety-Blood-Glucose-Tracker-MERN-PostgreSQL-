@@ -64,9 +64,10 @@ export const api = {
     request('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
   me: () => request('/auth/me'),
 
-  getReadings: ({ page = 1, limit = 20, date } = {}) => {
+  getReadings: ({ page = 1, limit = 20, date, slot } = {}) => {
     const params = new URLSearchParams({ page: String(page), limit: String(limit) });
     if (date) params.set('date', date);
+    if (slot) params.set('slot', slot);
     return request(`/readings?${params.toString()}`);
   },
   createReading: (data) =>

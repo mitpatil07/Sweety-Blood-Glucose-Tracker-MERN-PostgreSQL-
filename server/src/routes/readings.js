@@ -2,6 +2,7 @@ const express = require('express');
 const authenticate = require('../middleware/auth');
 const {
   SLOT_MAP,
+  SLOT_KEYS,
   MAX_READINGS_PER_DAY,
   DEFAULT_PAGE,
   DEFAULT_LIMIT,
@@ -44,7 +45,7 @@ function createReadingsRouter(db, getToday = undefined) {
   // All readings routes require authentication
   router.use(authenticate);
 
-  // GET /api/readings?page=1&limit=20&date=YYYY-MM-DD
+  // GET /api/readings?page=1&limit=20&date=YYYY-MM-DD&slot=morning_fasting
   router.get('/', async (req, res, next) => {
     try {
       const page = Math.max(1, parseInt(req.query.page, 10) || DEFAULT_PAGE);
@@ -61,6 +62,15 @@ function createReadingsRouter(db, getToday = undefined) {
         }
         params.push(req.query.date);
         whereClause += ` AND reading_date = $${params.length}`;
+      }
+
+      if (req.query.slot) {
+        const slot = String(req.query.slot).trim();
+        if (!SLOT_KEYS.includes(slot)) {
+          return res.status(400).json({ error: 'Please select a valid time slot.' });
+        }
+        params.push(slot);
+        whereClause += ` AND slot = $${params.length}`;
       }
 
       const countResult = await db.query(
