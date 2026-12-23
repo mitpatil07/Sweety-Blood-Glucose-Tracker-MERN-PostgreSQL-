@@ -75,14 +75,14 @@ export default function ReportsPage() {
           <div className="reports-grid">
             <ReportCard title="Daily" report={reports.daily} />
             <ReportCard title="Month-to-date" report={reports.monthToDate} />
-            <ReportCard title="Monthly (Previous Month)" report={reports.monthly} />
+            <ReportCard title="Monthly (previous month)" report={reports.monthly} />
           </div>
 
           <div className="reports-detail-grid">
             <section className="card" aria-label="Daily readings breakdown">
               <div className="card-header">
                 <div>
-                  <h2 className="card-title">Daily Readings</h2>
+                  <h2 className="card-title">Readings on this day</h2>
                   <p className="card-subtitle">{formatDisplayDate(selectedDate)}</p>
                 </div>
               </div>

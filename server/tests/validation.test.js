@@ -27,16 +27,16 @@ test('validateReadingInput rejects missing glucose value', () => {
 
 test('validateReadingInput rejects out-of-range and decimal glucose values', () => {
   const tooLow = validateReadingInput({ date: TODAY, slot: 'after_lunch', value: 39 }, TODAY);
-  assert.equal(tooLow.error, 'Value must be between 40 and 600 mgdl.');
+  assert.equal(tooLow.error, 'Value must be between 40 and 600 mg/dl.');
 
   const tooHigh = validateReadingInput({ date: TODAY, slot: 'after_lunch', value: 601 }, TODAY);
-  assert.equal(tooHigh.error, 'Value must be between 40 and 600 mgdl.');
+  assert.equal(tooHigh.error, 'Value must be between 40 and 600 mg/dl.');
 
   const decimal = validateReadingInput({ date: TODAY, slot: 'after_lunch', value: 120.5 }, TODAY);
-  assert.equal(decimal.error, 'Value must be between 40 and 600 mgdl.');
+  assert.equal(decimal.error, 'Value must be between 40 and 600 mg/dl.');
 
   const nonNumeric = validateReadingInput({ date: TODAY, slot: 'after_lunch', value: 'abc' }, TODAY);
-  assert.equal(nonNumeric.error, 'Value must be between 40 and 600 mgdl.');
+  assert.equal(nonNumeric.error, 'Value must be between 40 and 600 mg/dl.');
 });
 
 test('validateReadingInput accepts boundary values 40 and 600', () => {

@@ -1,23 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
-import { useAuth } from '../context/AuthContext';
-import { SLOTS, getGlucoseCategory } from '../utils/constants';
+import { SLOTS, SLOT_MAP, getGlucoseCategory } from '../utils/constants';
 import { formatDisplayDate, getTodayString } from '../utils/dates';
+import { useNotification } from '../context/NotificationContext';
 import ReadingForm from '../components/ReadingForm';
 import ReadingsTable from '../components/ReadingsTable';
 
-const PAGE_LIMIT = 20;
+const DEFAULT_PAGE_LIMIT = 10;
 
 export default function DashboardPage() {
-  const { user } = useAuth();
   const todayStr = getTodayString();
   const formWrapRef = useRef(null);
+  const { notify } = useNotification();
 
   const [todayReadings, setTodayReadings] = useState([]);
   const [readings, setReadings] = useState([]);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_LIMIT);
   const [pagination, setPagination] = useState({
     page: 1,
-    limit: PAGE_LIMIT,
+    limit: DEFAULT_PAGE_LIMIT,
     total: 0,
     totalPages: 1,
   });
@@ -30,14 +31,18 @@ export default function DashboardPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const loadData = useCallback(async (targetPage = page, targetFilterDate = filterDate) => {
+  const loadData = useCallback(async (
+    targetPage = page,
+    targetFilterDate = filterDate,
+    targetLimit = pageSize
+  ) => {
     setLoading(true);
     setError('');
     try {
       const [listRes, todayRes] = await Promise.all([
         api.getReadings({
           page: targetPage,
-          limit: PAGE_LIMIT,
+          limit: targetLimit,
           date: targetFilterDate || undefined,
         }),
         api.getReadings({ page: 1, limit: 4, date: todayStr }),
@@ -56,11 +61,11 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, filterDate, todayStr]);
+  }, [page, filterDate, pageSize, todayStr]);
 
   useEffect(() => {
-    loadData(page, filterDate);
-  }, [loadData, page, filterDate]);
+    loadData(page, filterDate, pageSize);
+  }, [loadData, page, filterDate, pageSize]);
 
   const todayBySlot = Object.fromEntries(todayReadings.map((r) => [r.slot, r]));
 
@@ -73,14 +78,27 @@ export default function DashboardPage() {
   async function handleSaveReading(payload) {
     setSubmitting(true);
     try {
+      const slotLabel = SLOT_MAP[payload.slot]?.label || payload.slot;
+      const summary = `${slotLabel} · ${payload.value} mg/dL (${formatDisplayDate(payload.date)})`;
+
       if (editingReading) {
         await api.updateReading(editingReading.id, payload);
         setEditingReading(null);
+        notify({
+          type: 'success',
+          title: 'Reading updated',
+          message: summary,
+        });
       } else {
         await api.createReading(payload);
+        notify({
+          type: 'success',
+          title: 'Reading added',
+          message: summary,
+        });
       }
       setPage(1);
-      await loadData(1, filterDate);
+      await loadData(1, filterDate, pageSize);
     } finally {
       setSubmitting(false);
     }
@@ -88,16 +106,32 @@ export default function DashboardPage() {
 
   async function handleDeleteReading(id) {
     setError('');
+    const target =
+      readings.find((r) => r.id === id) || todayReadings.find((r) => r.id === id);
+
     try {
       await api.deleteReading(id);
       if (editingReading?.id === id) {
         setEditingReading(null);
       }
+      notify({
+        type: 'delete',
+        title: 'Reading deleted',
+        message: target
+          ? `${target.slotLabel} · ${target.value} mg/dL (${formatDisplayDate(target.date)})`
+          : 'The reading was removed from your log.',
+      });
       const nextPage = readings.length === 1 && page > 1 ? page - 1 : page;
       setPage(nextPage);
-      await loadData(nextPage, filterDate);
+      await loadData(nextPage, filterDate, pageSize);
     } catch (err) {
-      setError(err.message || 'Could not delete reading.');
+      const msg = err.message || 'Could not delete reading.';
+      setError(msg);
+      notify({
+        type: 'error',
+        title: 'Could not delete reading',
+        message: msg,
+      });
     }
   }
 
@@ -122,13 +156,18 @@ export default function DashboardPage() {
     setPage(1);
   }
 
+  function handlePageSizeChange(nextSize) {
+    setPageSize(nextSize);
+    setPage(1);
+  }
+
   return (
     <div>
       <header className="page-header">
         <div>
           <h1 className="page-title">Daily log</h1>
           <p className="page-subtitle">
-            {formatDisplayDate(todayStr)} · {user?.name?.split(' ')[0]} · {todayReadings.length} of 4 recorded today
+            {todayReadings.length} of 4 readings recorded today, {formatDisplayDate(todayStr)}
           </p>
         </div>
       </header>
@@ -186,6 +225,8 @@ export default function DashboardPage() {
         <ReadingsTable
           readings={readings}
           pagination={pagination}
+          pageSize={pageSize}
+          onPageSizeChange={handlePageSizeChange}
           filterDate={filterDate}
           onFilterDateChange={handleFilterChange}
           onPageChange={setPage}

@@ -20,8 +20,9 @@ export function AuthProvider({ children }) {
       .then((res) => {
         if (!cancelled) setUser(res.user);
       })
-      .catch(() => {
-        if (!cancelled) {
+      .catch((err) => {
+        // Keep the session if the server is only temporarily unreachable
+        if (!cancelled && err.status === 401) {
           setStoredToken(null);
           setUser(null);
         }

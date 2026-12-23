@@ -3,7 +3,6 @@ import {
   CartesianGrid,
   Line,
   LineChart,
-  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -20,19 +19,20 @@ function ChartTooltip({ active, payload }) {
     <div
       style={{
         background: '#fff',
-        border: '1px solid #e5e2da',
-        borderRadius: 8,
-        padding: '0.6rem 0.8rem',
+        border: '1px solid #dfe7ea',
+        borderRadius: 10,
+        padding: '0.65rem 0.85rem',
         fontSize: '0.82rem',
+        boxShadow: '0 10px 24px -10px rgba(15, 37, 46, 0.18)',
       }}
     >
-      <div style={{ fontWeight: 600, marginBottom: '0.25rem', color: '#1c1917' }}>
+      <div style={{ fontWeight: 600, marginBottom: '0.25rem', color: '#12262e' }}>
         {formatShortDate(point.date)}
       </div>
-      <div style={{ color: '#c2410c', fontWeight: 600, fontFamily: 'IBM Plex Mono, monospace' }}>
+      <div style={{ color: '#0f6e78', fontWeight: 600, fontFamily: 'inherit' }}>
         {Number(point.average).toFixed(1)} mg/dL avg
       </div>
-      <div style={{ color: '#78716c', marginTop: '0.15rem' }}>
+      <div style={{ color: '#5f7178', marginTop: '0.15rem' }}>
         Range {point.lowest}–{point.highest} mg/dL
       </div>
     </div>
@@ -48,8 +48,8 @@ export default function MonthlyChart({ monthToDate, monthly }) {
     <section className="card" aria-label="Glucose trend chart">
       <div className="card-header">
         <div>
-          <h2 className="card-title">Monthly Trend</h2>
-          <p className="card-subtitle">Daily average glucose ({activeReport?.label})</p>
+          <h2 className="card-title">Daily average trend</h2>
+          <p className="card-subtitle">{activeReport?.label}, in mg/dL</p>
         </div>
 
         <div className="chart-toggle" role="tablist" aria-label="Chart period">
@@ -83,36 +83,30 @@ export default function MonthlyChart({ monthToDate, monthly }) {
         <div className="chart-container">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={series} margin={{ top: 10, right: 16, left: -12, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="2 3" stroke="#e9e6de" />
+              <CartesianGrid strokeDasharray="2 3" stroke="#e6ecee" />
               <XAxis
                 dataKey="date"
                 tickFormatter={formatShortDate}
-                tick={{ fontSize: 11, fill: '#78716c' }}
-                axisLine={{ stroke: '#e5e2da' }}
+                tick={{ fontSize: 11, fill: '#5f7178' }}
+                axisLine={{ stroke: '#dbe3e6' }}
                 tickLine={false}
               />
               <YAxis
                 domain={['auto', 'auto']}
-                tick={{ fontSize: 11, fill: '#78716c' }}
+                tick={{ fontSize: 11, fill: '#5f7178' }}
                 axisLine={false}
                 tickLine={false}
                 unit=" "
               />
               <Tooltip content={<ChartTooltip />} />
-              <ReferenceLine
-                y={140}
-                stroke="#a8a29e"
-                strokeDasharray="4 4"
-                label={{ value: '140', position: 'insideTopRight', fill: '#78716c', fontSize: 11 }}
-              />
               <Line
                 type="monotone"
                 dataKey="average"
                 name="Daily avg"
-                stroke="#c2410c"
+                stroke="#0f6e78"
                 strokeWidth={2}
-                dot={{ r: 3, fill: '#c2410c', strokeWidth: 0 }}
-                activeDot={{ r: 5, fill: '#1c1917', stroke: '#fff', strokeWidth: 2 }}
+                dot={{ r: 3, fill: '#0f6e78', strokeWidth: 0 }}
+                activeDot={{ r: 5, fill: '#12262e', stroke: '#fff', strokeWidth: 2 }}
               />
             </LineChart>
           </ResponsiveContainer>

@@ -40,17 +40,17 @@ describe('ReadingForm', () => {
 
     await user.type(valueInput, '30');
     await user.click(screen.getByRole('button', { name: /add reading/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Value must be between 40 and 600 mgdl.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Value must be between 40 and 600 mg/dl.');
 
     await user.clear(valueInput);
     await user.type(valueInput, '650');
     await user.click(screen.getByRole('button', { name: /add reading/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Value must be between 40 and 600 mgdl.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Value must be between 40 and 600 mg/dl.');
 
     await user.clear(valueInput);
     await user.type(valueInput, '125.5');
     await user.click(screen.getByRole('button', { name: /add reading/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Value must be between 40 and 600 mgdl.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Value must be between 40 and 600 mg/dl.');
 
     expect(onSubmit).not.toHaveBeenCalled();
   });

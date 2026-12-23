@@ -1,6 +1,17 @@
-# Sweety — Blood Glucose Tracker
+# Sweety: blood glucose tracker
 
-Sweety is a full-stack blood glucose tracking web app built with **Node.js**, **Express**, **PostgreSQL**, and **React (Vite)**. A patient can create an account, log up to 4 readings per day across the 4 daily slots, manage their history, and review Daily, Month-to-date, and Monthly (previous month) reports with a trend chart.
+Sweety is a web app for people with diabetes who check their blood sugar through the day. A patient signs up, records up to four readings per day (fasting, after breakfast, after lunch, after dinner) and sees the highest, lowest and average for a chosen day, for the month so far, and for the previous month.
+
+Stack: React (Vite), Node.js with Express, PostgreSQL (plain SQL through `pg`, no ORM), JWT auth.
+
+## How I approached it
+
+1. **The database is the last line of defence.** The form validates for quick feedback and the API validates again because requests can bypass the form. `CHECK` and `UNIQUE (user_id, reading_date, slot)` constraints hold even if two requests arrive at the same moment, which an application-level "check, then insert" cannot guarantee. A test covers this.
+2. **Max four per day follows from the schema.** There are four allowed slots and each can be used once per day. The API still returns the specific "only 4 readings" message.
+3. **Calendar dates are not timestamps.** A reading belongs to a day, so it is stored as `DATE` and passed around as `YYYY-MM-DD` text. "Today" is computed in `APP_TIMEZONE`, so a server running in UTC does not reject an early-morning reading from India as a future date.
+4. **Ownership is part of the query.** Every read, update and delete filters on the logged-in user's id. Another user's reading returns 404, so its existence is not revealed.
+5. **One query for reports.** The previous month and month-to-date are adjacent ranges, so one indexed query fetches both and the statistics are computed in one place.
+6. **Small, testable pieces.** Date ranges and validation are pure functions, and `createApp({ db, getToday })` lets tests fix the date and use a separate database.
 
 ## Features
 
@@ -9,7 +20,7 @@ Sweety is a full-stack blood glucose tracking web app built with **Node.js**, **
 - **Readings CRUD**: Add, view, edit, and delete readings with date, time slot (`Morning (fasting)`, `After breakfast`, `After lunch`, `After dinner`), and value in `mg/dL`.
 - **Validation** (enforced on both frontend and backend, plus database constraints):
   - Required value: `Please enter a glucose value.`
-  - Whole number 40–600: `Value must be between 40 and 600 mgdl.`
+  - Whole number 40–600: `Value must be between 40 and 600 mg/dl.`
   - One reading per slot per day: `You already have an After lunch reading for this date.` (uses the selected slot label)
   - Maximum 4 readings per day: `You can add only 4 readings per day.`
   - No future dates: `Date cannot be in the future.`
@@ -19,7 +30,7 @@ Sweety is a full-stack blood glucose tracking web app built with **Node.js**, **
   - **Monthly**: Entire previous month (e.g., `1 Sep – 30 Sep 2026`), properly handling January rollovers and leap years.
   - Each report displays highest, lowest, average (rounded to 1 decimal), and count — or a friendly empty state when there are no readings.
 
-### Bonus Implemented
+### Bonus
 - **Pagination**: `GET /api/readings?page=1&limit=20` with Prev/Next controls and optional `?date=YYYY-MM-DD` filter.
 - **Charts**: Interactive daily average line chart using **Recharts** with a toggle between Month-to-date and Previous month.
 - **Docker**: `docker-compose.yml` + Dockerfiles to run PostgreSQL, the API, and the frontend together.
@@ -142,7 +153,15 @@ Open `http://localhost:5173`.
 
 ## Running Tests
 
-Run both backend and frontend test suites:
+The API tests need a second, disposable PostgreSQL database, because they empty its tables:
+
+```bash
+createdb sweety_test
+```
+
+Set `TEST_DATABASE_URL` in `.env` (see `.env.example`). Without it those tests are reported as skipped. Never point it at your real database.
+
+Run both test suites:
 
 ```bash
 npm test
@@ -151,7 +170,7 @@ npm test
 Or individually:
 
 ```bash
-npm run test:server   # node:test + Supertest (19 tests)
+npm run test:server   # node:test + Supertest (21 tests)
 npm run test:client   # Vitest + React Testing Library (6 tests)
 ```
 
@@ -175,26 +194,32 @@ npm run build:client
 | `DELETE` | `/api/readings/:id` | Delete a reading owned by the user |
 | `GET` | `/api/reports?date=YYYY-MM-DD` | Daily, Month-to-date, and Monthly (previous month) reports + chart series |
 
-## Screenshots / Recording
+## Screenshots
 
-Add screenshots or a 2–3 minute screen recording link here before submitting:
+| Login | Validation message |
+|---|---|
+| ![Login](docs/screenshots/1-login.png) | ![Validation](docs/screenshots/2-validation.png) |
 
-- `Login / Register` — *(attach screenshot)*
-- `Readings Dashboard (slot pills, form validation, paginated history)` — *(attach screenshot)*
-- `Reports & Monthly Trend Chart` — *(attach screenshot)*
+![Readings](docs/screenshots/3-readings.png)
+
+![Reports](docs/screenshots/4-reports.png)
+
+<img src="docs/screenshots/5-mobile.png" alt="Mobile view" width="300">
 
 ## Notes
 
 ### Assumptions
-- **Time zone**: Dates are stored as PostgreSQL `DATE` values (`YYYY-MM-DD`) and returned as plain strings (`pg` type parser for OID `1082`) to prevent UTC-to-local off-by-one shifts. "Today" and future-date checks use the server's / browser's local calendar date.
+- **Time zone**: all patients are assumed to be in one time zone (`APP_TIMEZONE`, default `Asia/Kolkata`). The browser uses the device's date. Supporting several zones would mean storing one per user.
 - **Units**: All glucose values are stored and displayed as whole integers in `mg/dL`.
 - **Auth storage**: JWT is stored in `localStorage` and sent via `Authorization: Bearer <token>` for simplicity in this SPA and easy API testing.
 - **Validation order**: When a day already has 4 readings and a user submits another reading for that date, the API returns `"You can add only 4 readings per day."`; when fewer than 4 readings exist and the chosen slot is already taken, it returns `"You already have a(n) <Slot> reading for this date."`.
 - **Status badges**: The subtle "Low / In range / Elevated" badges use general educational cutoffs (`<70` low, `>125` elevated for fasting, `>180` elevated post-meal) and are not medical advice.
-- **Test DB strategy**: Server API tests inject an in-memory DB stub into `createApp({ db })` so `npm test` passes reliably anywhere without needing a running PostgreSQL instance. Real schema constraints (`CHECK`, `UNIQUE`) match the route checks.
+- **Testing**: unit tests for dates and validation, API tests against real PostgreSQL so constraints are exercised, and component tests for the reading form.
 - **Passwords**: `bcryptjs` is used instead of native `bcrypt` so installs work cleanly across Windows and Alpine Docker images without native build toolchains.
 
 ### What I'd Improve With More Time
+- Rate-limit login and registration to slow down password guessing.
+- Use versioned migrations instead of one `schema.sql`.
 - Move JWT from `localStorage` to `HttpOnly; Secure; SameSite` cookies with refresh tokens and CSRF protection.
 - Add Redis caching for report results invalidated on every reading create/update/delete.
 - Add a BullMQ daily reminder job for users who logged fewer than 4 readings.

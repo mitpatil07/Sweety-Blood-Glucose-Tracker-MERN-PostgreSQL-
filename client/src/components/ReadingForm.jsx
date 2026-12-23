@@ -21,11 +21,11 @@ export function validateReadingForm({ date, slot, value }, todayStr = getTodaySt
     return 'Please enter a glucose value.';
   }
   if (!/^-?\d+$/.test(trimmed)) {
-    return 'Value must be between 40 and 600 mgdl.';
+    return 'Value must be between 40 and 600 mg/dl.';
   }
   const num = Number(trimmed);
   if (!Number.isInteger(num) || num < MIN_GLUCOSE_VALUE || num > MAX_GLUCOSE_VALUE) {
-    return 'Value must be between 40 and 600 mgdl.';
+    return 'Value must be between 40 and 600 mg/dl.';
   }
   return null;
 }
@@ -94,7 +94,7 @@ export default function ReadingForm({
     <section className="card" aria-label={isEditing ? 'Edit reading' : 'Add reading'}>
       <div className="card-header">
         <div>
-          <h2 className="card-title">{isEditing ? 'Edit Reading' : 'Log a Reading'}</h2>
+          <h2 className="card-title">{isEditing ? 'Edit reading' : 'Add a reading'}</h2>
           <p className="card-subtitle">
             {isEditing
               ? 'Update the date, time slot, or glucose value.'

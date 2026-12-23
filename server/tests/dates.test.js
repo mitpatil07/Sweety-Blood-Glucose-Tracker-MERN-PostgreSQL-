@@ -65,3 +65,10 @@ test('formatDisplayDate and formatDateRange format cleanly', () => {
   assert.equal(formatDateRange('2026-10-01', '2026-10-15'), '1 Oct – 15 Oct 2026');
   assert.equal(formatDateRange('2025-12-15', '2026-01-05'), '15 Dec 2025 – 5 Jan 2026');
 });
+
+test('today follows the configured time zone, not the server clock', () => {
+  const { getTodayString } = require('../src/utils/dates');
+  const lateEveningUtc = new Date('2026-10-15T20:00:00Z');
+  assert.equal(getTodayString(lateEveningUtc, 'Asia/Kolkata'), '2026-10-16');
+  assert.equal(getTodayString(lateEveningUtc, 'UTC'), '2026-10-15');
+});

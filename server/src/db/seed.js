@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const pool = require('./pool');
 const migrate = require('./migrate');
-const { formatLocalDate } = require('../utils/dates');
+const { formatLocalDate, getTodayString } = require('../utils/dates');
 
 const DEMO_USER = {
   name: 'Aarav Sharma',
@@ -86,7 +86,7 @@ async function seed() {
   );
 
   const user = userResult.rows[0];
-  const sampleReadings = buildSampleReadings(new Date());
+  const sampleReadings = buildSampleReadings(new Date(`${getTodayString()}T12:00:00`));
 
   let insertedCount = 0;
   for (const r of sampleReadings) {

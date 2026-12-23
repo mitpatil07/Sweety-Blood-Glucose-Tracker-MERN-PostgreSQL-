@@ -1,157 +1,35 @@
-const test = require('node:test');
+const { test: nodeTest, before, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
 const request = require('supertest');
+const { Pool } = require('pg');
+
+// Loads .env and makes DATE columns come back as strings, as in the app
+require('../src/config/env');
+require('../src/db/pool');
+const fs = require('node:fs');
+const path = require('node:path');
 const createApp = require('../src/app');
 
-const SLOT_ORDER = {
-  morning_fasting: 1,
-  after_breakfast: 2,
-  after_lunch: 3,
-  after_dinner: 4,
-};
+const url = process.env.TEST_DATABASE_URL;
+const db = url ? new Pool({ connectionString: url }) : null;
+const skip = url ? false : 'set TEST_DATABASE_URL to run the API tests';
+const test = (name, fn) => nodeTest(name, { skip }, fn);
 
-/**
- * Minimal in-memory PostgreSQL query stub that mirrors the schema constraints
- * and query patterns used by auth, readings, and reports routes.
- */
-function createFakeDb() {
-  let nextUserId = 1;
-  let nextReadingId = 1;
-  const users = [];
-  const readings = [];
+before(async () => {
+  if (!db) return;
+  await db.query(fs.readFileSync(path.join(__dirname, '../src/db/schema.sql'), 'utf8'));
+});
 
-  return {
-    users,
-    readings,
-    async query(sql, params = []) {
-      const normalized = sql.replace(/\s+/g, ' ').trim();
+beforeEach(async () => {
+  if (db) await db.query('TRUNCATE users, readings RESTART IDENTITY CASCADE');
+});
 
-      // Users queries
-      if (normalized.startsWith('SELECT id FROM users WHERE email = $1')) {
-        const match = users.filter((u) => u.email === params[0]).map((u) => ({ id: u.id }));
-        return { rows: match, rowCount: match.length };
-      }
-
-      if (normalized.startsWith('INSERT INTO users')) {
-        const [name, email, password_hash] = params;
-        if (users.some((u) => u.email === email)) {
-          const err = new Error('duplicate key');
-          err.code = '23505';
-          throw err;
-        }
-        const user = { id: nextUserId++, name, email, password_hash, created_at: new Date().toISOString() };
-        users.push(user);
-        return { rows: [user], rowCount: 1 };
-      }
-
-      if (normalized.startsWith('SELECT id, name, email, password_hash')) {
-        const match = users.filter((u) => u.email === params[0]);
-        return { rows: match, rowCount: match.length };
-      }
-
-      if (normalized.startsWith('SELECT id, name, email, created_at FROM users WHERE id = $1')) {
-        const match = users.filter((u) => u.id === params[0]);
-        return { rows: match, rowCount: match.length };
-      }
-
-      // Readings count query
-      if (normalized.startsWith('SELECT COUNT(*)::int AS total FROM readings')) {
-        const userId = params[0];
-        const hasDate = normalized.includes('AND reading_date = $2');
-        const filtered = readings.filter(
-          (r) => r.user_id === userId && (!hasDate || r.reading_date === params[1])
-        );
-        return { rows: [{ total: filtered.length }], rowCount: 1 };
-      }
-
-      // Readings list query
-      if (normalized.includes('FROM readings') && normalized.includes('LIMIT $')) {
-        const userId = params[0];
-        const hasDate = normalized.includes('AND reading_date = $2');
-        const dateFilter = hasDate ? params[1] : null;
-        const limit = hasDate ? params[2] : params[1];
-        const offset = hasDate ? params[3] : params[2];
-
-        const filtered = readings
-          .filter((r) => r.user_id === userId && (!hasDate || r.reading_date === dateFilter))
-          .sort((a, b) => {
-            if (a.reading_date !== b.reading_date) {
-              return b.reading_date.localeCompare(a.reading_date);
-            }
-            return SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot];
-          })
-          .slice(offset, offset + limit);
-        return { rows: filtered, rowCount: filtered.length };
-      }
-
-      // Check existing readings for user+date (POST)
-      if (normalized === 'SELECT id, slot FROM readings WHERE user_id = $1 AND reading_date = $2') {
-        const match = readings.filter((r) => r.user_id === params[0] && r.reading_date === params[1]);
-        return { rows: match, rowCount: match.length };
-      }
-
-      // Check existing readings excluding id (PUT)
-      if (normalized.includes('WHERE user_id = $1 AND reading_date = $2 AND id <> $3')) {
-        const match = readings.filter(
-          (r) => r.user_id === params[0] && r.reading_date === params[1] && r.id !== params[2]
-        );
-        return { rows: match, rowCount: match.length };
-      }
-
-      // Insert reading
-      if (normalized.startsWith('INSERT INTO readings')) {
-        const [user_id, reading_date, slot, value] = params;
-        const now = new Date().toISOString();
-        const row = { id: nextReadingId++, user_id, reading_date, slot, value, created_at: now, updated_at: now };
-        readings.push(row);
-        return { rows: [row], rowCount: 1 };
-      }
-
-      // Select single reading by id + user_id (PUT check)
-      if (normalized.startsWith('SELECT id, reading_date, slot, value FROM readings WHERE id = $1 AND user_id = $2')) {
-        const match = readings.filter((r) => r.id === params[0] && r.user_id === params[1]);
-        return { rows: match, rowCount: match.length };
-      }
-
-      // Update reading
-      if (normalized.startsWith('UPDATE readings')) {
-        const [reading_date, slot, value, id, user_id] = params;
-        const target = readings.find((r) => r.id === id && r.user_id === user_id);
-        if (!target) return { rows: [], rowCount: 0 };
-        target.reading_date = reading_date;
-        target.slot = slot;
-        target.value = value;
-        target.updated_at = new Date().toISOString();
-        return { rows: [target], rowCount: 1 };
-      }
-
-      // Delete reading
-      if (normalized.startsWith('DELETE FROM readings')) {
-        const [id, user_id] = params;
-        const idx = readings.findIndex((r) => r.id === id && r.user_id === user_id);
-        if (idx === -1) return { rows: [], rowCount: 0 };
-        readings.splice(idx, 1);
-        return { rows: [{ id }], rowCount: 1 };
-      }
-
-      // Reports range query
-      if (normalized.includes('reading_date BETWEEN $2 AND $3')) {
-        const [userId, start, end] = params;
-        const match = readings
-          .filter((r) => r.user_id === userId && r.reading_date >= start && r.reading_date <= end)
-          .sort((a, b) => a.reading_date.localeCompare(b.reading_date));
-        return { rows: match, rowCount: match.length };
-      }
-
-      throw new Error(`Unhandled query in fake DB: ${normalized}`);
-    },
-  };
-}
+after(async () => {
+  if (db) await db.end();
+});
 
 function setup() {
-  const db = createFakeDb();
-  const app = createApp({ db, getToday: () => '2026-10-15' });
-  return { app, db };
+  return { app: createApp({ db, getToday: () => '2026-10-15' }), db };
 }
 
 async function registerUser(app, name, email, password = 'Password123!') {
@@ -168,8 +46,9 @@ test('register hashes password with bcrypt and login works', async () => {
   const reg = await registerUser(app, 'Asha', 'asha@example.com', 'MySecret9');
   assert.ok(reg.token);
   assert.equal(reg.user.email, 'asha@example.com');
-  assert.notEqual(db.users[0].password_hash, 'MySecret9');
-  assert.match(db.users[0].password_hash, /^\$2[aby]\$/);
+  const { rows } = await db.query('SELECT password_hash FROM users');
+  assert.notEqual(rows[0].password_hash, 'MySecret9');
+  assert.match(rows[0].password_hash, /^\$2[aby]\$/);
 
   const badLogin = await request(app)
     .post('/api/auth/login')
@@ -208,7 +87,7 @@ test('readings CRUD enforces validation rules, slot uniqueness, and max 4 per da
     .set(auth)
     .send({ date: '2026-10-15', slot: 'after_lunch', value: 750 });
   assert.equal(outOfRange.status, 400);
-  assert.equal(outOfRange.body.error, 'Value must be between 40 and 600 mgdl.');
+  assert.equal(outOfRange.body.error, 'Value must be between 40 and 600 mg/dl.');
 
   // Future date
   const futureDate = await request(app)
@@ -366,4 +245,18 @@ test('GET /api/readings supports pagination (page & limit)', async () => {
     total: 5,
     totalPages: 3,
   });
+});
+
+test('two simultaneous requests cannot create the same slot twice', async () => {
+  const { app } = setup();
+  const { token } = await registerUser(app, 'Asha', 'asha@example.com');
+  const send = () =>
+    request(app)
+      .post('/api/readings')
+      .set({ Authorization: `Bearer ${token}` })
+      .send({ date: '2026-10-15', slot: 'after_lunch', value: 140 });
+
+  const results = await Promise.all([send(), send()]);
+
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
 });

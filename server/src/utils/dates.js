@@ -28,7 +28,7 @@ function isValidDateString(value) {
   }
 
   const [year, month, day] = value.split('-').map(Number);
-  if (month < 1 || month > 12 || day < 1 || day > 31) {
+  if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) {
     return false;
   }
 
@@ -41,10 +41,18 @@ function isValidDateString(value) {
 }
 
 /**
- * Returns today's date in YYYY-MM-DD format (server local timezone).
+ * Today's date (YYYY-MM-DD) where the patients are, not where the server runs.
+ * Docker containers default to UTC, which would reject an early-morning
+ * reading in India as "in the future".
  */
-function getTodayString(now = new Date()) {
-  return formatLocalDate(now);
+function getTodayString(now = new Date(), timeZone = process.env.APP_TIMEZONE || 'Asia/Kolkata') {
+  // The en-CA locale formats dates as YYYY-MM-DD
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
 }
 
 /**

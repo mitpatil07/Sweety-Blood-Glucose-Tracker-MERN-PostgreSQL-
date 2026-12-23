@@ -71,12 +71,12 @@ function validateReadingInput(body = {}, todayStr = getTodayString()) {
 
   const valueStr = String(rawValue).trim();
   if (!/^-?\d+$/.test(valueStr)) {
-    return { error: 'Value must be between 40 and 600 mgdl.' };
+    return { error: 'Value must be between 40 and 600 mg/dl.' };
   }
 
   const value = Number(valueStr);
   if (!Number.isInteger(value) || value < MIN_GLUCOSE_VALUE || value > MAX_GLUCOSE_VALUE) {
-    return { error: 'Value must be between 40 and 600 mgdl.' };
+    return { error: 'Value must be between 40 and 600 mg/dl.' };
   }
 
   return { data: { date: readingDate, slot, value } };

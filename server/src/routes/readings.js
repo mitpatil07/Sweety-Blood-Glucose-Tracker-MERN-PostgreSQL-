@@ -34,7 +34,8 @@ function parseReadingId(rawId) {
     return null;
   }
   const id = Number(rawId);
-  return id > 0 ? id : null;
+  // PostgreSQL INTEGER upper bound: larger ids would surface as a 500
+  return id > 0 && id <= 2147483647 ? id : null;
 }
 
 function createReadingsRouter(db, getToday = undefined) {
