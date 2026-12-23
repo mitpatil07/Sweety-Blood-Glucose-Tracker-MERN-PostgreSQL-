@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, ClipboardList } from 'lucide-react';
 import { api } from '../api/client';
 import { getGlucoseCategory } from '../utils/constants';
 import { formatDisplayDate, getTodayString } from '../utils/dates';
@@ -63,7 +62,6 @@ export default function ReportsPage() {
 
       {error ? (
         <div className="alert alert-error" role="alert" style={{ marginBottom: '1rem' }}>
-          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
           <span>{error}</span>
         </div>
       ) : null}
@@ -91,7 +89,6 @@ export default function ReportsPage() {
 
               {reports.daily.readings.length === 0 ? (
                 <EmptyState
-                  icon={ClipboardList}
                   title="No readings on this day"
                   description="Choose another date or log a reading from the Readings page."
                 />

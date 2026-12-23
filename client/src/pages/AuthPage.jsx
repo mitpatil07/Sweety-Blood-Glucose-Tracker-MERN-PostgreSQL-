@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, Droplet, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import BrandMark from '../components/BrandMark';
 
 export default function AuthPage({ mode = 'login' }) {
   const isRegister = mode === 'register';
@@ -54,26 +55,22 @@ export default function AuthPage({ mode = 'login' }) {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <div className="brand auth-brand">
-          <span className="brand-mark" aria-hidden="true">
-            <Droplet size={18} strokeWidth={2.4} />
-          </span>
-          <span>Sweety</span>
+        <div className="auth-brand">
+          <BrandMark />
         </div>
 
         <h1 className="auth-title">
-          {isRegister ? 'Create your account' : 'Welcome back'}
+          {isRegister ? 'Create your account' : 'Sign in to your logbook'}
         </h1>
         <p className="auth-subtitle">
           {isRegister
-            ? 'Track up to 4 daily blood glucose readings and review your trends.'
-            : 'Sign in to view and record your blood glucose readings.'}
+            ? 'Record up to 4 daily glucose readings and review monthly reports.'
+            : 'Track your daily readings and review trends over time.'}
         </p>
 
         <form className="form-stack" onSubmit={handleSubmit} noValidate>
           {error ? (
             <div className="alert alert-error" role="alert">
-              <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
               <span>{error}</span>
             </div>
           ) : null}
@@ -130,7 +127,7 @@ export default function AuthPage({ mode = 'login' }) {
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
           </div>
@@ -141,28 +138,27 @@ export default function AuthPage({ mode = 'login' }) {
                 ? 'Creating account…'
                 : 'Signing in…'
               : isRegister
-                ? 'Sign up'
-                : 'Log in'}
+                ? 'Create account'
+                : 'Sign in'}
           </button>
         </form>
 
         <div className="auth-switch">
           {isRegister ? (
             <>
-              Already have an account? <Link to="/login">Log in</Link>
+              Already have an account? <Link to="/login">Sign in</Link>
             </>
           ) : (
             <>
-              New to Sweety? <Link to="/register">Create an account</Link>
+              New here? <Link to="/register">Create an account</Link>
             </>
           )}
         </div>
 
         {!isRegister ? (
           <div className="demo-hint">
-            <strong>Demo account (after running seed):</strong>
-            <br />
-            Email: <code>demo@sweety.app</code> · Password: <code>Password123!</code>
+            Demo account (after seed):<br />
+            <code>demo@sweety.app</code> / <code>Password123!</code>
           </div>
         ) : null}
       </div>

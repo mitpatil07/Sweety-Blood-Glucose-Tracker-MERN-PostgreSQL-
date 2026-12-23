@@ -35,6 +35,15 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setStoredToken(null);
+      setUser(null);
+    };
+    window.addEventListener('sweety:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('sweety:unauthorized', handleUnauthorized);
+  }, []);
+
   const login = useCallback(async (credentials) => {
     const res = await api.login(credentials);
     setStoredToken(res.token);

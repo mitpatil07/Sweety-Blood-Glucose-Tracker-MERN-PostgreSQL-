@@ -1,29 +1,37 @@
+import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
 import AuthPage from './pages/AuthPage';
 import DashboardPage from './pages/DashboardPage';
-import ReportsPage from './pages/ReportsPage';
+
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <div className="page-loader">Loading Sweety…</div>;
+    return <div className="page-loader">Loading…</div>;
   }
 
   if (!user) {
     return <Navigate to="/login" replace />;
   }
 
-  return <Layout>{children}</Layout>;
+  return (
+    <Layout>
+      <Suspense fallback={<div className="empty-state">Loading view…</div>}>
+        {children}
+      </Suspense>
+    </Layout>
+  );
 }
 
 function PublicOnlyRoute({ children }) {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <div className="page-loader">Loading Sweety…</div>;
+    return <div className="page-loader">Loading…</div>;
   }
 
   if (user) {

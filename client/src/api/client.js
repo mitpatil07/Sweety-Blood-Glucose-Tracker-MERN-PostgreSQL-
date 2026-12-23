@@ -44,6 +44,10 @@ async function request(path, options = {}) {
   }
 
   if (!response.ok) {
+    if (response.status === 401 && token && !path.startsWith('/auth/login')) {
+      setStoredToken(null);
+      window.dispatchEvent(new Event('sweety:unauthorized'));
+    }
     const message = payload?.error || 'Something went wrong. Please try again.';
     throw new ApiError(message, response.status);
   }

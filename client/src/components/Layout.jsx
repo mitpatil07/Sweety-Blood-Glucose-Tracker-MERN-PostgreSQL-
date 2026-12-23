@@ -1,6 +1,6 @@
 import { NavLink, Link } from 'react-router-dom';
-import { BarChart3, Droplet, LogOut, NotebookPen } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import BrandMark from './BrandMark';
 
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
@@ -10,10 +10,7 @@ export default function Layout({ children }) {
       <header className="topbar">
         <div className="topbar-inner">
           <Link to="/" className="brand">
-            <span className="brand-mark" aria-hidden="true">
-              <Droplet size={18} strokeWidth={2.4} />
-            </span>
-            <span>Sweety</span>
+            <BrandMark />
           </Link>
 
           <nav className="nav-links" aria-label="Main navigation">
@@ -22,14 +19,12 @@ export default function Layout({ children }) {
               end
               className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
             >
-              <NotebookPen size={16} />
               Readings
             </NavLink>
             <NavLink
               to="/reports"
               className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
             >
-              <BarChart3 size={16} />
               Reports
             </NavLink>
           </nav>
@@ -37,7 +32,6 @@ export default function Layout({ children }) {
           <div className="user-menu">
             <span className="user-name">{user?.name}</span>
             <button type="button" className="btn btn-secondary btn-sm" onClick={logout}>
-              <LogOut size={15} />
               Log out
             </button>
           </div>

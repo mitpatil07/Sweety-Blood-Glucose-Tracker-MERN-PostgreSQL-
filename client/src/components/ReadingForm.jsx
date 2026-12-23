@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Plus, Save, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import {
   SLOTS,
   MIN_GLUCOSE_VALUE,
@@ -45,6 +44,7 @@ export default function ReadingForm({
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const valueInputRef = useRef(null);
 
   useEffect(() => {
     if (editingReading) {
@@ -53,6 +53,9 @@ export default function ReadingForm({
       setValue(String(editingReading.value));
       setError('');
       setSuccess('');
+      if (valueInputRef.current) {
+        valueInputRef.current.focus();
+      }
     } else {
       if (selectedDate) setDate(selectedDate);
       if (preferredSlot) setSlot(preferredSlot);
@@ -105,7 +108,6 @@ export default function ReadingForm({
             onClick={onCancelEdit}
             aria-label="Cancel editing"
           >
-            <X size={15} />
             Cancel
           </button>
         ) : null}
@@ -114,14 +116,12 @@ export default function ReadingForm({
       <form className="form-stack" onSubmit={handleSubmit} noValidate>
         {error ? (
           <div className="alert alert-error" role="alert">
-            <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
             <span>{error}</span>
           </div>
         ) : null}
 
         {success ? (
           <div className="alert alert-success" role="status">
-            <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: 2 }} />
             <span>{success}</span>
           </div>
         ) : null}
@@ -172,6 +172,7 @@ export default function ReadingForm({
           </label>
           <div className="input-with-unit">
             <input
+              ref={valueInputRef}
               id="reading-value"
               type="text"
               inputMode="numeric"
@@ -195,7 +196,6 @@ export default function ReadingForm({
             className="btn btn-primary btn-full"
             disabled={submitting}
           >
-            {isEditing ? <Save size={16} /> : <Plus size={16} />}
             {submitting
               ? 'Saving…'
               : isEditing

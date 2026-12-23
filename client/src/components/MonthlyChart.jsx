@@ -9,7 +9,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { TrendingUp } from 'lucide-react';
 import { formatShortDate } from '../utils/dates';
 import EmptyState from './EmptyState';
 
@@ -21,21 +20,20 @@ function ChartTooltip({ active, payload }) {
     <div
       style={{
         background: '#fff',
-        border: '1px solid #dfe7e3',
-        borderRadius: 10,
-        padding: '0.65rem 0.85rem',
-        boxShadow: '0 6px 18px rgba(16, 36, 30, 0.08)',
-        fontSize: '0.84rem',
+        border: '1px solid #e5e2da',
+        borderRadius: 8,
+        padding: '0.6rem 0.8rem',
+        fontSize: '0.82rem',
       }}
     >
-      <div style={{ fontWeight: 700, marginBottom: '0.3rem', color: '#16221e' }}>
+      <div style={{ fontWeight: 600, marginBottom: '0.25rem', color: '#1c1917' }}>
         {formatShortDate(point.date)}
       </div>
-      <div style={{ color: '#0f766e', fontWeight: 600 }}>
-        Average: {Number(point.average).toFixed(1)} mg/dL
+      <div style={{ color: '#c2410c', fontWeight: 600, fontFamily: 'IBM Plex Mono, monospace' }}>
+        {Number(point.average).toFixed(1)} mg/dL avg
       </div>
-      <div style={{ color: '#52665f', marginTop: '0.2rem' }}>
-        Range: {point.lowest} – {point.highest} mg/dL
+      <div style={{ color: '#78716c', marginTop: '0.15rem' }}>
+        Range {point.lowest}–{point.highest} mg/dL
       </div>
     </div>
   );
@@ -78,7 +76,6 @@ export default function MonthlyChart({ monthToDate, monthly }) {
 
       {series.length === 0 ? (
         <EmptyState
-          icon={TrendingUp}
           title="No trend data yet"
           description="Log readings in this period to see your daily average trend."
         />
@@ -86,17 +83,17 @@ export default function MonthlyChart({ monthToDate, monthly }) {
         <div className="chart-container">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={series} margin={{ top: 10, right: 16, left: -12, bottom: 4 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5ece9" />
+              <CartesianGrid strokeDasharray="2 3" stroke="#e9e6de" />
               <XAxis
                 dataKey="date"
                 tickFormatter={formatShortDate}
-                tick={{ fontSize: 12, fill: '#52665f' }}
-                axisLine={{ stroke: '#dfe7e3' }}
+                tick={{ fontSize: 11, fill: '#78716c' }}
+                axisLine={{ stroke: '#e5e2da' }}
                 tickLine={false}
               />
               <YAxis
                 domain={['auto', 'auto']}
-                tick={{ fontSize: 12, fill: '#52665f' }}
+                tick={{ fontSize: 11, fill: '#78716c' }}
                 axisLine={false}
                 tickLine={false}
                 unit=" "
@@ -104,18 +101,18 @@ export default function MonthlyChart({ monthToDate, monthly }) {
               <Tooltip content={<ChartTooltip />} />
               <ReferenceLine
                 y={140}
-                stroke="#94a3b8"
+                stroke="#a8a29e"
                 strokeDasharray="4 4"
-                label={{ value: '140', position: 'insideTopRight', fill: '#6e827b', fontSize: 11 }}
+                label={{ value: '140', position: 'insideTopRight', fill: '#78716c', fontSize: 11 }}
               />
               <Line
                 type="monotone"
                 dataKey="average"
                 name="Daily avg"
-                stroke="#0f766e"
-                strokeWidth={2.5}
-                dot={{ r: 3.5, fill: '#0f766e', strokeWidth: 0 }}
-                activeDot={{ r: 6, fill: '#14b8a6', stroke: '#fff', strokeWidth: 2 }}
+                stroke="#c2410c"
+                strokeWidth={2}
+                dot={{ r: 3, fill: '#c2410c', strokeWidth: 0 }}
+                activeDot={{ r: 5, fill: '#1c1917', stroke: '#fff', strokeWidth: 2 }}
               />
             </LineChart>
           </ResponsiveContainer>
